@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from .models import Author, Book, Member, Loan
@@ -11,7 +13,7 @@ class AuthorViewSet(viewsets.ModelViewSet):
     serializer_class = AuthorSerializer
 
 class BookViewSet(viewsets.ModelViewSet):
-    queryset = Book.objects.all()
+    queryset = Book.objects.select_related("author")
     serializer_class = BookSerializer
 
     @action(detail=True, methods=['post'])
@@ -50,5 +52,29 @@ class MemberViewSet(viewsets.ModelViewSet):
     serializer_class = MemberSerializer
 
 class LoanViewSet(viewsets.ModelViewSet):
-    queryset = Loan.objects.all()
+    queryset = Loan.objects.select_related("book", "member")
     serializer_class = LoanSerializer
+
+    action(detail=True, methods=["post"] )
+    def extend_due_date(self, request, pk=None):
+        loan = self.get_object()
+        request_data = request.data
+        additional_days = request_data.get("additional_days")
+        today = timezone.now().date()
+
+        try:
+            if loan.is_returned:
+                return Response({"status": "Book has been returned"}, status=status.HTTP_200_OK)
+            if loan.due_date < today:
+                return Response({"status": "Extension Failed. Book return is overdue"}, status=status.HTTP_400_BAD_REQUEST)
+
+            due_date = loan.due_date + timedelta(days=additional_days)
+            loan.due_date = due_date
+            loan.save()
+            return Response({"status":f"Due date extended to {loan.due_date}"}, status=status.HTTP_200_OK)
+        except Exception as e:
+            print(e)
+            return Response({"status":"Extension Failed"}, status=status.HTTP_400_BAD_REQUEST)
+
+
+

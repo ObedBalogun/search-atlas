@@ -12,4 +12,6 @@ router.register(r'loans', views.LoanViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
+
+    # path(f"",views,LoanViewSet)
 ]

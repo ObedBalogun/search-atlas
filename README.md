@@ -81,6 +81,7 @@ Apply migrations and create a superuser:
 docker-compose run web python manage.py makemigrations
 docker-compose run web python manage.py migrate
 docker-compose run web python manage.py createsuperuser
+docker-compose run web python manage.py test
 ```
 Follow the prompts to create a superuser account.
 
